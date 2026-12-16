@@ -153,6 +153,7 @@ export async function updateWorkspacePrivacy(req: Request, res: Response) {
 function auditWhere(
   query: Omit<ReturnType<typeof auditExportQuerySchema.parse>, "format">,
   scope: Prisma.LlmRequestLogWhereInput,
+  { searchWorkspaceName }: { searchWorkspaceName: boolean },
 ): Prisma.LlmRequestLogWhereInput {
   const where: Prisma.LlmRequestLogWhereInput = { ...scope };
   if (query.provider) where.provider = query.provider;
@@ -169,7 +170,9 @@ function auditWhere(
       { model: { contains: query.q, mode: "insensitive" } },
       { host: { contains: query.q, mode: "insensitive" } },
       { repository: { contains: query.q, mode: "insensitive" } },
-      { workspaceName: { contains: query.q, mode: "insensitive" } },
+      // A workspace's own log shares one name on every row, so matching it
+      // there would return all rows or none; only the instance log searches it.
+      ...(searchWorkspaceName ? [{ workspaceName: { contains: query.q, mode: "insensitive" as const } }] : []),
     ];
   }
   return where;
@@ -177,9 +180,9 @@ function auditWhere(
 
 const NEWEST_FIRST: Prisma.LlmRequestLogOrderByWithRelationInput[] = [{ createdAt: "desc" }, { id: "desc" }];
 
-async function listAudit(req: Request, res: Response, scope: Prisma.LlmRequestLogWhereInput) {
+async function listAudit(req: Request, res: Response, scope: Prisma.LlmRequestLogWhereInput, instance: boolean) {
   const { page, limit, ...query } = auditLogQuerySchema.parse(req.query);
-  const where = auditWhere(query, scope);
+  const where = auditWhere(query, scope, { searchWorkspaceName: instance });
   const [entries, total] = await prisma.$transaction([
     prisma.llmRequestLog.findMany({
       where,
@@ -194,9 +197,9 @@ async function listAudit(req: Request, res: Response, scope: Prisma.LlmRequestLo
 }
 
 // Streamed a batch at a time so a large export never sits in memory whole.
-async function exportAudit(req: Request, res: Response, scope: Prisma.LlmRequestLogWhereInput) {
+async function exportAudit(req: Request, res: Response, scope: Prisma.LlmRequestLogWhereInput, instance: boolean) {
   const { format, ...query } = auditExportQuerySchema.parse(req.query);
-  const where = auditWhere(query, scope);
+  const where = auditWhere(query, scope, { searchWorkspaceName: instance });
   const total = await prisma.llmRequestLog.count({ where });
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader("Content-Type", format === "csv" ? "text/csv; charset=utf-8" : "application/json; charset=utf-8");
@@ -233,17 +236,17 @@ function instanceScope(req: Request): Prisma.LlmRequestLogWhereInput {
 }
 
 export function listInstanceAuditLog(req: Request, res: Response) {
-  return listAudit(req, res, instanceScope(req));
+  return listAudit(req, res, instanceScope(req), true);
 }
 
 export function exportInstanceAuditLog(req: Request, res: Response) {
-  return exportAudit(req, res, instanceScope(req));
+  return exportAudit(req, res, instanceScope(req), true);
 }
 
 export function listWorkspaceAuditLog(req: Request, res: Response) {
-  return listAudit(req, res, { workspaceId: req.workspaceId! });
+  return listAudit(req, res, { workspaceId: req.workspaceId! }, false);
 }
 
 export function exportWorkspaceAuditLog(req: Request, res: Response) {
-  return exportAudit(req, res, { workspaceId: req.workspaceId! });
+  return exportAudit(req, res, { workspaceId: req.workspaceId! }, false);
 }

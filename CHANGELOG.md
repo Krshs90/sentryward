@@ -114,6 +114,10 @@ While Sentryward is pre-1.0, minor versions may include breaking changes.
 
 ### Fixed
 
+- Searching a workspace's audit log for the workspace's own name no longer
+  matches every entry (#352): the workspace name is searched only in the
+  instance-wide audit log, which has a Workspace column.
+
 - An audit log export capped at 100,000 rows no longer looks complete
   (#350): when the server sets `X-Truncated`, the page warns that only the
   newest requests were exported, naming the cap from the new
