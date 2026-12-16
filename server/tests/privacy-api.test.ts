@@ -283,6 +283,21 @@ describe("audit log", () => {
     expect(paged.body.entries[0].workspaceName).toBe("Acme");
   });
 
+  it("searches the workspace name only in the instance log", async () => {
+    await logEntry(teamId);
+    await logEntry(teamId, { repository: "github.com/other/api" });
+
+    const own = await request(app)
+      .get("/api/privacy/audit-log?q=acme")
+      .set("Cookie", owner.cookie)
+      .set(...inWorkspace(teamId));
+    expect(own.body.total).toBe(1);
+    expect(own.body.entries[0].repository).toBe("github.com/acme/web");
+
+    const instance = await request(app).get("/api/admin/audit-log?q=acme").set("Cookie", admin.cookie);
+    expect(instance.body.total).toBe(2);
+  });
+
   it("keeps entries when their workspace is deleted", async () => {
     await logEntry(teamId);
     await prisma.workspace.delete({ where: { id: teamId } });
