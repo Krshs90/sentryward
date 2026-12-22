@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { App } from "./App"
 import { jsonResponse, mockFetch, renderWithProviders } from "./test/renderWithProviders"
-import { mockApi } from "./test/apiRoutes"
+import { mockApi, testUser, testWorkspaces } from "./test/apiRoutes"
 
 const user = { id: "1", name: "Ada Lovelace", email: "ada@example.com", role: "member", avatarUpdatedAt: null, createdAt: "" }
 
@@ -13,6 +13,27 @@ describe("routing and auth", () => {
     renderWithProviders(<App />, { route: "/home" })
 
     expect(await screen.findByText("Welcome back")).toBeInTheDocument()
+  })
+
+  it("shows a retry screen instead of redirecting to login when /auth/me returns 500", async () => {
+    let calls = 0
+    mockApi({
+      "GET /api/auth/me": () => {
+        calls++
+        return calls === 1
+          ? jsonResponse(500, { message: "Internal server error" })
+          : jsonResponse(200, { user: testUser, workspaces: testWorkspaces })
+      },
+      "GET /api/connections": { connections: [], availableApps: ["github"] },
+    })
+    renderWithProviders(<App />, { route: "/home" })
+
+    expect(await screen.findByRole("heading", { name: "Could not reach the server" })).toBeInTheDocument()
+    expect(screen.queryByText("Welcome back")).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }))
+    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument()
+    expect(calls).toBe(2)
   })
 
   it("sends a new user from the old /dashboard link to Home, which asks for a Git provider", async () => {

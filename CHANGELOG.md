@@ -114,6 +114,11 @@ While Sentryward is pre-1.0, minor versions may include breaking changes.
 
 ### Fixed
 
+- A server or network error on `/auth/me` no longer sends signed-in users to
+  the login page (#372): `ProtectedRoute` now shows a "Could not reach the
+  server" screen with a **Retry** button for non-401 failures, while only a
+  401 counts as signed out.
+
 - Searching a workspace's audit log for the workspace's own name no longer
   matches every entry (#352): the workspace name is searched only in the
   instance-wide audit log, which has a Workspace column.

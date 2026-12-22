@@ -45,7 +45,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [selectedId, setSelectedId] = useState(readStoredWorkspace)
 
-  const { data: user = null, isLoading } = useQuery({
+  const {
+    data: user = null,
+    isLoading,
+    error: authError,
+    isRefetching,
+    refetch,
+  } = useQuery({
     queryKey: ME_QUERY_KEY,
     queryFn: async (): Promise<User | null> => {
       try {
@@ -60,6 +66,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: Infinity,
     retry: false,
   })
+
+  const retryAuth = useCallback(() => {
+    void refetch()
+  }, [refetch])
 
   const { data: workspaces = [], isLoading: workspacesLoading } = useQuery({
     queryKey: WORKSPACES_QUERY_KEY,
@@ -143,14 +153,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       workspaces,
       workspace,
-      isLoading: isLoading || (user !== null && workspacesLoading),
+      isLoading: isLoading || (isRefetching && authError !== null) || (user !== null && workspacesLoading),
+      authError,
+      retryAuth,
       login,
       register,
       resetPassword,
       logout,
       switchWorkspace,
     }),
-    [user, workspaces, workspace, isLoading, workspacesLoading, login, register, resetPassword, logout, switchWorkspace],
+    [user, workspaces, workspace, isLoading, isRefetching, authError, workspacesLoading, retryAuth, login, register, resetPassword, logout, switchWorkspace],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

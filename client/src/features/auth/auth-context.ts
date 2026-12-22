@@ -35,6 +35,9 @@ export type AuthContextValue = {
   // The one the dashboard acts in; null only while signed out.
   workspace: Workspace | null
   isLoading: boolean
+  // Set when /auth/me fails with something other than a 401 (e.g. a 500 or network error).
+  authError: Error | null
+  retryAuth: () => void
   login: (input: LoginInput) => Promise<User>
   register: (input: RegisterInput) => Promise<User>
   // Sets a new password from a reset link and signs in as that account.
