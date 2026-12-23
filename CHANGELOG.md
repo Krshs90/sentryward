@@ -140,6 +140,10 @@ While Sentryward is pre-1.0, minor versions may include breaking changes.
   1-65535, labels starting or ending with `-`, and a wildcard directly over a
   bare TLD (e.g. `*.com`), closing gaps that let an allow-list entry match
   nothing or far more than intended (#353).
+- Server tests can now stub 204, 205 and 304 responses (#378): the
+  `fetchStub` helper passes no body for these statuses instead of throwing,
+  so tests can cover successful webhook removal. Test-only, with no change
+  to how Sentryward runs.
 
 ## [0.6.0] - 2026-12-10
 
