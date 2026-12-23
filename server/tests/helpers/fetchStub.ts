@@ -39,9 +39,14 @@ export function fetchStub(routes: StubRoute[]) {
       throw new Error(`Unstubbed request: ${method} ${url}`);
     }
     used.set(route, (used.get(route) ?? 0) + 1);
-    const body =
-      typeof route.body === "string" ? route.body : JSON.stringify(route.body ?? {});
-    return new Response(body, { status: route.status ?? 200, headers: route.headers });
+    const status = route.status ?? 200;
+    const isNullBodyStatus = status === 204 || status === 205 || status === 304;
+    const body = isNullBodyStatus
+      ? null
+      : typeof route.body === "string"
+        ? route.body
+        : JSON.stringify(route.body ?? {});
+    return new Response(body, { status, headers: route.headers });
   });
   return { fetch, calls };
 }
