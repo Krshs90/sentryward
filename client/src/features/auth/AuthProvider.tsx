@@ -45,7 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [selectedId, setSelectedId] = useState(readStoredWorkspace)
 
-  const { data: user = null, isLoading } = useQuery({
+  const {
+    data: user = null,
+    isLoading,
+    error: authError,
+    refetch,
+  } = useQuery({
     queryKey: ME_QUERY_KEY,
     queryFn: async (): Promise<User | null> => {
       try {
@@ -59,7 +64,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     staleTime: Infinity,
     retry: false,
+    // By default an offline request is paused, with no error and not loading,
+    // which looks signed out and redirects to login. Sending it anyway makes it
+    // fail into the retry screen. "always" also turns off refetching on
+    // reconnect, which is what clears that screen once the connection is back.
+    networkMode: "always",
+    refetchOnReconnect: true,
   })
+
+  const retryAuth = useCallback(() => {
+    void refetch()
+  }, [refetch])
 
   const { data: workspaces = [], isLoading: workspacesLoading } = useQuery({
     queryKey: WORKSPACES_QUERY_KEY,
@@ -144,13 +159,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       workspaces,
       workspace,
       isLoading: isLoading || (user !== null && workspacesLoading),
+      authError,
+      retryAuth,
       login,
       register,
       resetPassword,
       logout,
       switchWorkspace,
     }),
-    [user, workspaces, workspace, isLoading, workspacesLoading, login, register, resetPassword, logout, switchWorkspace],
+    [user, workspaces, workspace, isLoading, authError, workspacesLoading, retryAuth, login, register, resetPassword, logout, switchWorkspace],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>
