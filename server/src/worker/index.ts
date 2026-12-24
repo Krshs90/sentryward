@@ -304,6 +304,7 @@ async function loop(): Promise<void> {
     // One batch at a time in the background so slow SMTP never delays claims.
     if (!adminMailing && !stopping) {
       adminMailing = sendAdminEmails(new Date())
+        .then(() => undefined)
         .catch((err) => console.error("[notify] budget emails failed", err))
         .finally(() => {
           adminMailing = null;
