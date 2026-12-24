@@ -1227,7 +1227,7 @@ describe("replies on inline threads", () => {
   });
 
   it("ignores edited GitLab /sentryward review notes while still accepting create and missing action", async () => {
-    const repo = await createGitlabRepo();
+    const repo = await gitlabRepo();
     vi.stubGlobal(
       "fetch",
       fetchStub([
